@@ -1,92 +1,113 @@
+<div align="center">
+
+<img src="https://raw.githubusercontent.com/Frank-Loong/Foldship/main/assets/icon.svg" width="84" height="84" alt="Foldship">
+
 # foldship-engine
 
-English | [简体中文](README-zh_CN.md)
+**Write in Notion. Publish to Hugo, Astro, VitePress, Ghost, or WordPress.**
 
-Publishes Notion pages as Markdown for **Hugo**, **Astro** and **VitePress**, or to **Ghost** and **WordPress**. One program without dependencies, for a cron job, GitHub Actions or your own computer.
+A standalone, zero-dependency Go binary powered by the exact same 10-view rendering core as the [Foldship](https://github.com/Frank-Loong/Foldship) WordPress plugin. Drop it into GitHub Actions, a cron job, or your local terminal.
 
-It renders pages like [Foldship](https://github.com/Frank-Loong/Foldship), the WordPress plugin it comes from. If you have WordPress and it can reach Notion, the plugin alone is all you need.
+[![Release](https://img.shields.io/github/v/release/Frank-Loong/foldship-engine?color=ea3f2b)](https://github.com/Frank-Loong/foldship-engine/releases)
+[![Checks](https://img.shields.io/github/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/Frank-Loong/foldship-engine/actions/workflows/quality.yml)
+[![License](https://img.shields.io/github/license/Frank-Loong/foldship-engine)](LICENSE)
 
-- **All the content**: nested blocks, columns, callouts, code, formulas, Mermaid diagrams, synced blocks, and databases as table, board, gallery, list, calendar, timeline, chart, map, form link and dashboard, with the filters, order and groups of their views.
-- **Files that last**: images and attachments uploaded to Notion are copied to your site, because their addresses at Notion expire after an hour. Images of other websites stay there.
-- **Links that work**: links between pages, to blocks and to subpages lead to your site, and follow a page to its new address.
-- **Only changes**: pages that have not changed are not read again. Pages with an embedded database or a synced block are, because Notion does not report changes in these.
-- **Careful with deletions**: a page is removed from the site when Notion says that it is in the trash or its properties no longer match. If Notion cannot be reached, or a page is no longer shared, everything stays.
+[Download](https://github.com/Frank-Loong/foldship-engine/releases/latest) · [Quick Start](#quick-start) · [Configuration](#configuration) · [Foldship Family](#the-foldship-family) · [简体中文](README-zh_CN.md)
 
-## Start
+<img src="https://raw.githubusercontent.com/Frank-Loong/Foldship/main/images/demo-views.webp" alt="All 10 Notion database views rendered by Foldship: gallery, board, table, calendar, timeline, chart, and dashboard" width="100%">
 
-1. Create a connection under [**Developer connections**](https://app.notion.com/developers/connections) in Notion. Under **Configuration**, allow it to read content and copy its API token. Under **Content access**, choose your database.
-2. Download the program for your system from the [releases](https://github.com/Frank-Loong/foldship-engine/releases), or build it with Go 1.27 or later:
+</div>
+
+> [!NOTE]
+> **Using WordPress on a server that can reach Notion directly?** Install the [Foldship](https://github.com/Frank-Loong/Foldship) WordPress plugin instead — no CLI, no config files, and full native WordPress features out of the box. Reach for `foldship-engine` when publishing to **Hugo, Astro, VitePress, or Ghost**, or when your WordPress server can't reach Notion directly.
+
+## Why foldship-engine?
+
+Most Notion-to-Markdown exporters strip out complex layouts and turn inline databases into broken links or plain lists. `foldship-engine` brings Foldship's full block and database renderer into a single Go binary — no Node.js runtime, no SaaS proxy, no monthly fees:
+
+- **Full block & 10-view parity**: Nested blocks, columns, callouts, tabs, code highlighting, KaTeX math (`mhchem`), Mermaid diagrams, synced blocks, and all 10 Notion database views (table, board, gallery, list, calendar, timeline, chart, map, form link, and dashboard) with your Notion filters, sorts, and groups intact.
+- **Permanent local media**: Notion's signed S3 file URLs expire after an hour, so uploaded images and attachments are copied locally into your site. External images keep their original URLs.
+- **Working internal links**: Links between synced pages, subpages, and specific blocks resolve to your own site URLs and update automatically if a page moves.
+- **Fast incremental sync**: Unchanged pages are skipped on subsequent runs. Pages containing inline databases or synced blocks are refreshed automatically since Notion doesn't report changes inside them.
+- **Strict deletion safety**: A page is removed from your site only when Notion explicitly confirms it is in the trash or its properties no longer match your filter. Network outages or revoked permissions never delete published content.
+
+## Quick start
+
+1. In Notion, open [**Developer connections**](https://app.notion.com/developers/connections) and create a connection. Under **Configuration**, grant **Read content** and copy the **API token**. Under **Content access**, select your databases or pages.
+2. Download the prebuilt binary for your OS from [Releases](https://github.com/Frank-Loong/foldship-engine/releases/latest), or build from source with Go 1.27+:
 
    ```bash
    go build -o foldship .
    ```
 
-3. In the folder of your site, write a configuration. Instead of `hugo`, use `astro`, `vitepress`, `ghost` or `wordpress`.
+3. Inside your site directory, generate a starter `foldship.toml` (replace `hugo` with `astro`, `vitepress`, `ghost`, or `wordpress`):
 
    ```bash
    foldship init hugo
    ```
 
-4. Paste the link of your database into `foldship.toml`, and run:
+4. Paste your Notion database (or page) URL into `foldship.toml`, export your token, and sync:
 
    ```bash
-   export NOTION_TOKEN=ntn_your_key
-   ```
-
-   ```bash
+   export NOTION_TOKEN=ntn_your_token
    foldship sync
    ```
 
-`foldship sync --dry-run` shows what would change, `--full` writes every page again, and `--watch 10m` goes on and syncs every ten minutes.
+Useful flags:
+- `foldship sync --dry-run` — preview additions, updates, and removals without writing files
+- `foldship sync --full` — rewrite every page from scratch
+- `foldship sync --watch 10m` — stay running and sync every 10 minutes
 
-What Foldship knows about the last sync is in `.foldship/state.json`. Keep this file, in Git or in a cache. Without it, every page is read and every file is downloaded again, and pages that were deleted meanwhile stay on the site.
+Sync state is stored in `.foldship/state.json`. Keep this file (commit it to Git or persist it in CI cache); without it, every page and file will be re-fetched and deletions made in the meantime won't be detected.
 
-## Properties
+## Property mapping
 
-These properties are found by their usual names, in English or Chinese. Only the title is required.
+Common English and Chinese Notion property names are detected automatically. Only a title property is required.
 
-| Field         | Names in Notion               |                                                                                                                       |
-| ------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `title`       | the title, whatever its name  |                                                                                                                       |
-| `status`      | Status                        | Published, Publish, Public, Live, or a ticked checkbox. Other pages are not published. Without this property, all are |
-| `date`        | Date                          | otherwise the day the page was created                                                                                |
-| `slug`        | Slug                          | otherwise made from the title, and kept when the title changes                                                        |
-| `description` | Summary, Excerpt, Description |                                                                                                                       |
-| `cover`       | Featured Image                | otherwise the cover of the page                                                                                       |
-| `categories`  | Categories, Category          |                                                                                                                       |
-| `tags`        | Tags, Tag                     |                                                                                                                       |
-| `password`    | Password                      | pages with a password are only published to WordPress, which can ask for it                                           |
+| Field | Default Notion names | Behavior |
+| --- | --- | --- |
+| `title` | Any title property | Required |
+| `status` | `Status`, `状态` | `Published`, `Publish`, `Public`, `Live`, `已发布`, `公开`, `上线`, or a checked checkbox publishes the page; other values are skipped. If absent, all pages publish. |
+| `date` | `Date`, `日期` | Defaults to the page's creation date |
+| `slug` | `Slug`, `别名` | Generated from the title when empty, and kept stable if the title later changes |
+| `description` | `Summary`, `Excerpt`, `Description`, `摘要` | Written to front matter / excerpt |
+| `cover` | `Featured Image`, `特色图片` | Falls back to the Notion page cover |
+| `categories` | `Categories`, `Category`, `分类` | Mapped to categories (or Ghost tags) |
+| `tags` | `Tags`, `Tag`, `标签` | Mapped to tags |
+| `password` | `Password`, `密码` | WordPress only (static generators and Ghost cannot enforce per-page passwords) |
 
-Subpages are published, too, below the address of their parent.
+Nested subpages are also published recursively beneath their parent page's URL.
 
-## Hugo, Astro and VitePress
+## Hugo, Astro, and VitePress
 
-|           | Pages              | Files           | Address          |
-| --------- | ------------------ | --------------- | ---------------- |
-| Hugo      | `content/posts`    | `static/notion` | `/posts/{slug}/` |
-| Astro     | `src/content/blog` | `public/notion` | `/blog/{slug}/`  |
-| VitePress | `posts`            | `public/notion` | `/posts/{slug}`  |
+Default output paths per static site generator:
 
-Text, headings, lists, tables, code and images become Markdown. What Markdown does not have, such as columns, callouts and databases, becomes HTML. Pages that need it load `foldship.css` and `foldship.js`, which Foldship puts next to the files. KaTeX and Mermaid come from jsDelivr when a page has formulas or diagrams.
+| Target | Content directory | Media directory | Default permalink |
+| --- | --- | --- | --- |
+| Hugo | `content/posts` | `static/notion` | `/posts/{slug}/` |
+| Astro | `src/content/blog` | `public/notion` | `/blog/{slug}/` |
+| VitePress | `posts` | `public/notion` | `/posts/{slug}` |
 
-- **Hugo** leaves HTML out unless you allow it in `hugo.toml`:
+Standard prose, headings, lists, simple tables, code blocks, and images compile to clean Markdown. Richer Notion structures that Markdown can't express (columns, callouts, tabs, and inline database views) emit semantic HTML. Pages that need styling load `foldship.css` and `foldship.js` placed alongside your media directory; KaTeX and Mermaid load on demand from jsDelivr (configurable via `cdn`).
+
+- **Hugo**: Enable raw HTML rendering in `hugo.toml` so rich Notion blocks aren't stripped:
 
   ```toml
   [markup.goldmark.renderer]
   unsafe = true
   ```
 
-- **Astro**: the entries match the schema of the blog template (`title`, `description`, `pubDate`, `updatedDate`). Add `categories`, `tags` or `[extra]` to your schema if you want to use them.
-- If your site is in a folder such as `https://example.com/docs/`, set `base = "/docs"`.
+- **Astro**: Default front matter matches Astro's official blog template (`title`, `description`, `pubDate`, `updatedDate`). Extend your content collection schema if you enable `categories`, `tags`, or `[extra]`.
+- **Subpath deployments**: If your site lives under a subpath such as `https://example.com/docs/`, set `base = "/docs"`.
 
-Foldship only changes and removes files that have a `notion_id`. If a file of your own has the same name as a page, it stays, and the sync tells you.
+Foldship only updates or deletes Markdown files that carry a `notion_id` front-matter field. Hand-written files are never overwritten; if a filename collides, Foldship leaves your file untouched and warns you during sync.
 
-### With GitHub Actions
+### Running in GitHub Actions
 
-This syncs every hour and commits the result, which starts the build of your site. Store the key as the secret `NOTION_TOKEN`.
+This workflow syncs hourly and commits changes back to your repository, triggering your normal site deployment. Save your Notion API token as the repository secret `NOTION_TOKEN`:
 
 ```yaml
-name: Notion
+name: Notion sync
 on:
   schedule: [{ cron: '23 * * * *' }]
   workflow_dispatch:
@@ -110,11 +131,12 @@ jobs:
           git diff --cached --quiet || (git commit -m "Update from Notion" && git push)
 ```
 
-GitHub does not start other workflows after a push with this key. If one of yours builds the site, let it start with `on: workflow_run`.
+> [!NOTE]
+> Pushes made with the default `GITHUB_TOKEN` do not trigger downstream `on: push` workflows. If another GitHub Actions workflow builds your site, trigger it with `on: workflow_run`.
 
 ## Ghost
 
-In Ghost, open **Settings → Integrations → Add custom integration**, and copy the **Admin API key** into the environment variable `GHOST_ADMIN_KEY`.
+In Ghost, go to **Settings → Integrations → Add custom integration** and export the **Admin API key** as `GHOST_ADMIN_KEY`:
 
 ```toml
 [output]
@@ -122,11 +144,13 @@ type = "ghost"
 url = "https://example.com"
 ```
 
-Simple blocks can be edited in Ghost, and the others are HTML cards, but the next change in Notion replaces the post. Categories and tags both become tags. A date in the future schedules a new post. When a page is removed in Notion, its post becomes a draft.
+Standard blocks remain editable inside Ghost and richer Notion structures render as HTML cards (subsequent edits in Notion overwrite the post as the single source of truth). Both Notion categories and tags map to Ghost tags, future dates schedule posts, and deleting a page in Notion switches the Ghost post to draft.
 
 ## WordPress
 
-This is for sites that cannot reach Notion, or whose server is too slow to read it. It needs the plugin [Foldship](https://github.com/Frank-Loong/Foldship) 2.15 or later. In WordPress, open **Users → Profile → Application Passwords** of an administrator, create one, and copy it into the environment variable `WORDPRESS_PASSWORD`.
+Use this mode when your WordPress server cannot reach `api.notion.com` or runs on an underpowered host. It requires the [Foldship](https://github.com/Frank-Loong/Foldship) WordPress plugin **2.15 or later**.
+
+In WordPress, create an application password for an administrator under **Users → Profile → Application Passwords**, export it as `WORDPRESS_PASSWORD`, and configure:
 
 ```toml
 [output]
@@ -135,55 +159,63 @@ url = "https://example.com"
 user = "admin"
 ```
 
-The settings of the plugin decide about statuses, post types, fields, files and deletions, so `[properties]` and `published` have no effect there. The same database must not be connected in the plugin. Your server downloads the files of a page from Notion's file storage itself.
+Status rules, post types, custom fields, media storage, and deletion policies remain controlled by your Foldship plugin settings, so `[properties]` and `published` in `foldship.toml` are ignored. Do not connect the same database inside the WordPress plugin itself. Your WordPress server downloads uploaded Notion media files directly from Notion's file host.
 
-## Settings
+## Configuration
 
-Everything except a source and the type of the output can be left out. Keys are never part of this file.
+Every field except `[[source]]` and `[output].type` is optional. Secrets always live in environment variables — never in `foldship.toml`.
 
 ```toml
-language = "en"            # labels and dates: one of 24 languages, such as "zh_CN", "de", or "ar"
-timezone = "UTC"           # such as "Europe/Berlin"
-date_format = "F j, Y"     # as in PHP; the default follows the language
+language = "en"            # UI labels & dates: any of 24 languages (e.g. "zh_CN", "de", "ar")
+timezone = "UTC"           # IANA timezone, e.g. "Europe/Berlin"
+date_format = "F j, Y"     # PHP date format; defaults to the locale standard
 time_format = "H:i"
-week_start = "monday"      # in calendars
-all_views = false          # show all views of a database in tabs, not only the first one
-maps = true                # map views load tiles from OpenStreetMap; otherwise they are lists
-embeds = ["example.com"]   # more websites that may be embedded, besides video platforms; ["*"] allows all
-cdn = "https://cdn.jsdelivr.net"            # where KaTeX and Mermaid come from
+week_start = "monday"      # first day of the week in calendar views
+all_views = false          # render all database views in tabs instead of only the first view
+maps = true                # load OpenStreetMap tiles for map views; false renders place lists only
+embeds = ["example.com"]   # extra domains allowed in iframes beyond video platforms; ["*"] allows all
+cdn = "https://cdn.jsdelivr.net"            # CDN base URL for KaTeX and Mermaid
 published = ["Published", "Publish", "Public", "Live", "已发布", "公开", "上线"]
 
 [[source]]
-database = "https://www.notion.so/…"        # or page = "…", which is published with its subpages
-only = { Category = "Blog, News" }          # every property must have one of its values
+database = "https://www.notion.so/…"        # or page = "…" to publish a page with all subpages
+only = { Category = "Blog, News" }          # page must match every listed property (comma = OR)
 
 [output]
-type = "hugo"              # astro, vitepress, ghost, wordpress
+type = "hugo"              # hugo, astro, vitepress, ghost, or wordpress
 folder = "content/posts"
-permalink = "/posts/{slug}/"                # as in the settings of your generator
+permalink = "/posts/{slug}/"                # match your site generator's permalink pattern
 media = "static/notion"
 media_url = "/notion/"
-base = ""                  # the folder of the site, such as "/docs"
-url = ""                   # the address of Ghost or WordPress
-user = ""                  # WordPress only
+base = ""                  # subpath prefix if not hosted at root, e.g. "/docs"
+url = ""                   # Ghost or WordPress site URL
+user = ""                  # WordPress administrator username
 
-[properties]               # other names of your properties; "" turns a field off
+[properties]               # custom Notion property names; "" disables a field
 date = "Publish on"
 cover = ""
 
-[front_matter]             # other names of the entries; "" leaves one out
-cover = "featured_image"   # also title, date, updated, description, categories, tags
+[front_matter]             # rename output front-matter keys; "" omits a key
+cover = "featured_image"   # also supports title, date, updated, description, categories, tags
 
-[extra]                    # more entries, each from a property
+[extra]                    # additional front-matter fields mapped from Notion properties
 author = "Author"
 featured = "Featured"
 ```
 
-## Limits
+## The Foldship family
 
-- Comments, and blocks that the API of Notion does not deliver, are not published.
-- Websites that only WordPress can embed appear as a card with a link.
-- Notion allows three requests per second. A first sync of some hundred pages takes a few minutes.
+| Project | Best for | What it does |
+| --- | --- | --- |
+| [**Foldship**](https://github.com/Frank-Loong/Foldship) | WordPress sites | Primary zero-ops WordPress plugin: install one ZIP for Gutenberg/HTML output, WooCommerce, 5 SEO plugins, Polylang/WPML, and MCP AI publishing. |
+| **foldship-engine** *(this repo)* | Hugo, Astro, VitePress, Ghost — or WP servers blocked from Notion | Standalone Go binary with the exact same 10-view renderer. Runs in GitHub Actions, cron, or locally. |
+| [**foldship-edge**](https://github.com/Frank-Loong/foldship-edge) | Multi-site WordPress setups, quiet sites, or R2 media | Optional Cloudflare Worker for the WordPress plugin: multi-site webhook fan-out, edit debouncing, 5-minute cron, and Cloudflare R2 media hosting. |
+
+## Known limits
+
+- Notion comments and block types not exposed by the Notion API are not published.
+- Sites that rely on WordPress-only oEmbed providers fall back to bookmark cards on static/Ghost outputs.
+- Notion rate-limits integrations to ~3 requests/second on average, so an initial sync of several hundred pages takes a few minutes.
 
 ## Development
 
@@ -191,6 +223,8 @@ featured = "Featured"
 go vet ./... && go test ./...
 ```
 
-The tests compare every kind of content with what the plugin makes of it. To take over its stylesheets, scripts and texts, run `scripts/assets.sh ../Foldship`.
+Golden snapshot tests verify byte-for-byte rendering parity against the [Foldship](https://github.com/Frank-Loong/Foldship) WordPress plugin. To sync updated stylesheets, scripts, and locale strings from a sibling checkout, run `scripts/assets.sh ../Foldship`.
 
-[GPL-3.0](LICENSE)
+## License
+
+[GPL-3.0](LICENSE) © Frank-Loong.
