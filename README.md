@@ -14,7 +14,7 @@ It renders pages like [Foldship](https://github.com/Frank-Loong/Foldship), the W
 
 ## Start
 
-1. Create an [integration](https://www.notion.so/profile/integrations) in Notion with the capability to read content, and copy its key. Open your database, then **··· → Connections**, and add the integration.
+1. Create a connection under [**Developer connections**](https://app.notion.com/developers/connections) in Notion. Under **Configuration**, allow it to read content and copy its API token. Under **Content access**, choose your database.
 2. Download the program for your system from the [releases](https://github.com/Frank-Loong/foldship-engine/releases), or build it with Go 1.27 or later:
 
    ```bash
